@@ -1,4 +1,4 @@
-import { PATTERNS, EXERCISES, TEMPLATES, SHORT_TEMPLATE, DEFAULT_SETTINGS, PHASES } from './data.js';
+import { PATTERNS, EXERCISES, TEMPLATES, SHORT_TEMPLATE, DEFAULT_SETTINGS, PHASES, GROUPS } from './data.js';
 
 // ---------- state ----------
 const KEY = 'gymgrog.v1';
@@ -31,6 +31,8 @@ function uid() { return Date.now().toString(36) + Math.random().toString(36).sli
 const exById = id => EXERCISES.find(e => e.id === id);
 const pics = ex => ex.nophoto ? '' : `<div class="pics">${[0, 1].map(n => `<img src="img/${ex.id}-${n}.jpg" alt="${esc(ex.name)}, ${n ? 'end' : 'start'} position" loading="lazy" data-action="zoom" data-id="${ex.id}">`).join('')}</div>`;
 const statusOf = ex => S.exerciseStatus[ex.id] || ex.status;
+// An update can remove exercises from the pool: a session that was in progress keeps only the ones left.
+if (S.active) { S.active.entries = S.active.entries.filter(e => exById(e.exerciseId)); if (!S.active.entries.length) S.active = null; else S.active.cur = Math.min(S.active.cur || 0, S.active.entries.length - 1); save(); }
 function blockNumber(iso = today()) { return Math.max(0, Math.floor(daysBetween(S.settings.programStart, iso) / S.settings.blockDays)); }
 // Phase of a block: build, strength, power, repeating. Templates mark which slots follow it.
 function phaseFor(block = blockNumber()) { return PHASES[block % PHASES.length]; }
@@ -56,12 +58,17 @@ function pickExercise(tpl, slotIdx, block = blockNumber()) {
   return pool[(block + slot.offset) % pool.length];
 }
 function swapExercise(tpl, slotIdx) {
-  const cur = pickExercise(tpl, slotIdx); const pattern = slotsFor(tpl)[slotIdx].pattern; const pool = poolFor(pattern);
+  const cur = pickExercise(tpl, slotIdx); const pattern = slotsFor(tpl)[slotIdx].pattern;
+  const used = slotsFor(tpl).map((sl, i) => i === slotIdx ? null : pickExercise(tpl, i)?.id); // no duplicates within a session
+  const pool = poolFor(pattern).filter(e => e.id === cur?.id || !used.includes(e.id));
   if (pool.length < 2) { noAlternative(cur, pattern); return; }
   const i = pool.findIndex(e => e.id === cur?.id);
   S.overrides[`${blockNumber()}:${tpl.id}:${slotIdx}`] = pool[(i + 1) % pool.length].id; save();
 }
-function noAlternative(ex, pattern) { toast(`${ex ? ex.name : 'This'} is the only "${PATTERNS[pattern].name}" exercise in your program. Rate another one "ok" in Program › Exercise library.`); }
+function noAlternative(ex, pattern) {
+  if (poolFor(pattern).length > 1) toast(`Every other "${PATTERNS[pattern].name}" exercise is already in this session.`);
+  else toast(`${ex ? ex.name : 'This'} is the only "${PATTERNS[pattern].name}" exercise in your program. Rate another one "ok" in Program › Exercise library.`);
+}
 // Drop an exercise for good (status "never"). Refuses if it is the last one for its pattern.
 function banExercise(ex, pattern) {
   const rest = poolFor(pattern).filter(x => x.id !== ex.id);
@@ -72,7 +79,10 @@ function banExercise(ex, pattern) {
 function replaceLive(ei, ban) {
   const a = S.active; const en = a.entries[ei]; const old = exById(en.exerciseId);
   if (ban) { if (!banExercise(old, en.pattern)) return; }
-  const pool = poolFor(en.pattern); if (!ban && pool.length < 2) { noAlternative(old, en.pattern); return; }
+  const used = a.entries.map((e, i) => i === ei ? null : e.exerciseId); // no duplicates within a session
+  const pool = poolFor(en.pattern).filter(x => x.id === en.exerciseId || !used.includes(x.id));
+  if (!ban && pool.length < 2) { noAlternative(old, en.pattern); return; }
+  if (ban && !pool.some(x => x.id !== en.exerciseId)) { toast(`${old.name} is out, but every other "${PATTERNS[en.pattern].name}" exercise is already in this session. Skip it.`); save(); render(); return; }
   const i = pool.findIndex(x => x.id === en.exerciseId); const ex = pool[(i + 1) % pool.length];
   const sg = suggest(ex, { reps: en.reps });
   en.exerciseId = ex.id; en.note = sg.note; en.plan = { w: sg.w, r: sg.r }; en.rest = S.restOverride[ex.id] ?? en.rest; en.sets.forEach(s => { if (!s.done) { s.w = sg.w; s.r = sg.r; } });
@@ -140,7 +150,8 @@ function startSession(tpl) {
   const entries = slotsFor(tpl).map((slot, i) => {
     const ex = pickExercise(tpl, i); if (!ex) return null;
     const sg = suggest(ex, slot);
-    return { exerciseId: ex.id, slot: i, pattern: slot.pattern, rest: S.restOverride[ex.id] ?? slot.rest, reps: slot.reps, note: sg.note, plan: { w: sg.w, r: sg.r },
+    return { exerciseId: ex.id, slot: i, pattern: slot.pattern, rest: slot.group ? 0 : (S.restOverride[ex.id] ?? slot.rest), reps: slot.reps, note: sg.note, plan: { w: sg.w, r: sg.r },
+      group: slot.group || null, groupRest: slot.groupRest || 0,
       sets: Array.from({ length: slot.sets }, () => ({ w: sg.w, r: sg.r, done: false })) };
   }).filter(Boolean);
   S.active = { id: uid(), date: today(), templateId: tpl.id, templateName: tpl.name, startedAt: Date.now(), entries, cur: 0, notes: '' };
@@ -231,8 +242,17 @@ function pushState() {
   else { msg = '<span class="pill unknown">checking…</span>'; pushSubscription(false).then(sub => { const el = document.getElementById('push-state'); if (el) el.innerHTML = sub ? '<span class="pill like">set up</span>' : '<span class="pill unknown">not yet</span> <button data-action="push-setup" style="width:auto;padding:4px 10px">Set up now</button>'; }).catch(() => {}); }
   return `<span id="push-state">${msg}</span>`;
 }
+// A circuit (entries sharing a group) runs in rounds: no rest between its exercises, one rest after the last.
+function groupMates(ei) { const a = S.active; const g = a.entries[ei].group; return g ? a.entries.map((e, i) => e.group === g ? i : -1).filter(i => i >= 0) : [ei]; }
+function nextInGroup(ei) { const m = groupMates(ei); const k = m.indexOf(ei); return k >= 0 && k < m.length - 1 ? m[k + 1] : null; }
 function nextUpLabel(ei) {
   const a = S.active; const en = a.entries[ei]; const ex = exById(en.exerciseId);
+  if (en.group) {
+    const nx = nextInGroup(ei);
+    if (nx != null && a.entries[nx].sets.some(x => !x.done)) return `Now: ${exById(a.entries[nx].exerciseId).name}, no rest`;
+    const first = a.entries[groupMates(ei)[0]]; const r = first.sets.findIndex(x => !x.done);
+    if (r >= 0) return `Next: round ${r + 1}, ${exById(first.exerciseId).name}`;
+  }
   const k = en.sets.findIndex(x => !x.done);
   if (k >= 0) return `Next: set ${k + 1} of ${en.sets.length}, ${ex.name}`;
   const nx = a.entries.slice(ei + 1).find(e => e.sets.some(x => !x.done));
@@ -309,11 +329,14 @@ function session() {
   return `<div class="row between"><h1>${esc(a.templateName)}</h1><span class="muted">${elapsed} min</span></div>
   ${a.entries.map((en, ei) => {
     const ex = exById(en.exerciseId); const done = en.sets.every(s => s.done);
+    const g = en.group && GROUPS[en.group]; const hdr = g && a.entries[ei - 1]?.group !== en.group ? `<div class="circuit-hdr"><b>${esc(g.name)}</b> · ${en.sets.length} rounds<br><span class="muted small">${esc(g.note)}</span></div>` : '';
+    const restLine = en.group ? ` · <span class="rest">${nextInGroup(ei) == null ? `rest ${en.groupRest}s after each round` : 'no rest, straight on'}</span>`
+      : (en.rest > 0 || en.sets.length > 1 ? ` · <span class="rest">rest <button data-action="rest" data-entry="${ei}" data-d="-15" title="15 s less rest">−</button>${en.rest}s<button data-action="rest" data-entry="${ei}" data-d="15" title="15 s more rest">+</button></span>` : '');
     const unit = ex.unit; const hasW = unit === 'kg';
     const repLabel = unit === 'time' ? 'sec' : unit === 'min' ? 'min' : 'reps';
     const alone = poolFor(en.pattern).length < 2; // nothing to swap to: show it before the tap
-    return `<div class="card ex ${ei === a.cur ? 'current' : ''} ${done ? 'done' : ''} ${ei === a.cur ? 'open' : ''}" data-entry="${ei}">
-      <div class="row between nowrap"><span class="grip" data-grip="${ei}" title="Hold and drag to reorder">☰</span><div class="grow"><h3>${esc(ex.name)}</h3><p class="muted small">${esc(PATTERNS[en.pattern].name)} · ${en.sets.length} × ${en.reps[0]}${en.reps[1] !== en.reps[0] ? '–' + en.reps[1] : ''} ${repLabel}${en.rest > 0 || en.sets.length > 1 ? ` · <span class="rest">rest <button data-action="rest" data-entry="${ei}" data-d="-15" title="15 s less rest">−</button>${en.rest}s<button data-action="rest" data-entry="${ei}" data-d="15" title="15 s more rest">+</button></span>` : ''}</p></div>
+    return `${hdr}<div class="card ex ${ei === a.cur ? 'current' : ''} ${done ? 'done' : ''} ${ei === a.cur ? 'open' : ''} ${en.group ? 'grouped' : ''}" data-entry="${ei}">
+      <div class="row between nowrap"><span class="grip" data-grip="${ei}" title="Hold and drag to reorder">☰</span><div class="grow"><h3>${esc(ex.name)}</h3><p class="muted small">${esc(PATTERNS[en.pattern].name)} · ${en.sets.length} × ${en.reps[0]}${en.reps[1] !== en.reps[0] ? '–' + en.reps[1] : ''} ${repLabel}${restLine}</p></div>
         <div class="row nowrap"><button class="sm ${alone ? 'off' : ''}" data-action="swap-live" data-entry="${ei}" title="${alone ? 'No other exercise for this pattern' : 'Swap for another exercise today'}">⇄</button><button class="sm" data-action="ban-live" data-entry="${ei}" title="Never again: drop it and replace it">✕</button><button class="sm" data-action="cues" data-entry="${ei}">?</button></div></div>
       <p class="prev">${esc(en.note)}</p>
       <div class="cues">${pics(ex)}<p>${esc(ex.cues)}<br><em>${esc(ex.equipment)}</em></p><p class="small">☰ hold and drag to change the order (machine taken?) · ⇄ swap for today · ✕ never show this exercise again · tap a photo to enlarge</p></div>
@@ -385,11 +408,11 @@ function chart(ws) {
 function program() {
   const all = [...TEMPLATES, SHORT_TEMPLATE];
   const ph = phaseFor();
-  return `<h1>Program</h1><p class="muted">Block ${blockNumber() + 1}, <b>${ph.name}</b> phase · next block in ${daysToNextBlock()} days. Every session starts with a mobility round and shoulder-health work, then the main lifts, core and a cardio finish. The exercise inside each pattern changes every ${S.settings.blockDays} days from the pool you rate "like" or "ok"; the phase changes with it. Tap ⇄ to swap one for this block, ✕ to drop an exercise for good.</p>
-  <div class="card"><h3>The 12-week cycle</h3><table>${PHASES.map((x, i) => `<tr><td>${x.id === ph.id ? '<b>' + esc(x.name) + '</b> <span class="pill new">now</span>' : esc(x.name)}</td><td class="muted small">${x.reps[0]}–${x.reps[1]} reps, ${x.rest} s rest, ${x.cardio.min} min ${x.cardio.pattern === 'intervals' ? 'intervals' : 'steady cardio'}${x.id === 'power' ? ', plus a pop-up power exercise' : ''}</td></tr><tr><td colspan="2" class="muted small" style="padding-bottom:8px">${esc(x.tagline)}</td></tr>`).join('')}</table></div>
+  return `<h1>Program</h1><p class="muted">Block ${blockNumber() + 1}, <b>${ph.name}</b> phase · next block in ${daysToNextBlock()} days. Straight into the lifts, warm up on your own first. Push and pull days end with the arm circuit, every session with a short cardio finish. The exercise inside each pattern changes every ${S.settings.blockDays} days from the pool you rate "like" or "ok"; the phase changes with it. Tap ⇄ to swap one for this block, ✕ to drop an exercise for good.</p>
+  <div class="card"><h3>The 12-week cycle</h3><table>${PHASES.map((x, i) => `<tr><td>${x.id === ph.id ? '<b>' + esc(x.name) + '</b> <span class="pill new">now</span>' : esc(x.name)}</td><td class="muted small">${x.reps[0]}–${x.reps[1]} reps, ${x.rest} s rest, ${x.cardio.min} min ${x.cardio.pattern === 'intervals' ? 'intervals' : 'steady cardio'}</td></tr><tr><td colspan="2" class="muted small" style="padding-bottom:8px">${esc(x.tagline)}</td></tr>`).join('')}</table></div>
   ${all.map(t => `<div class="card"><div class="row between"><h3>${esc(t.name)}</h3>${rotation().some(x => x.id === t.id) ? '<span class="pill like">in rotation</span>' : t.id === 'S' ? '' : '<span class="pill">one-off</span>'}</div><p class="muted small">${esc(t.tagline)}</p>
     ${slotsFor(t).map((s, i) => { const ex = pickExercise(t, i); const pool = poolFor(s.pattern);
-      return `<div class="row between nowrap" style="padding:6px 0;border-bottom:1px solid #334155"><div><div>${ex ? esc(ex.name) : '<span class="muted">no exercise available</span>'}</div><div class="muted small">${esc(PATTERNS[s.pattern].name)} · ${s.sets}×${s.reps[0]}${s.reps[1] !== s.reps[0] ? '–' + s.reps[1] : ''}</div></div>
+      return `<div class="row between nowrap" style="padding:6px 0;border-bottom:1px solid #334155"><div><div>${ex ? esc(ex.name) : '<span class="muted">no exercise available</span>'}</div><div class="muted small">${esc(PATTERNS[s.pattern].name)} · ${s.sets}×${s.reps[0]}${s.reps[1] !== s.reps[0] ? '–' + s.reps[1] : ''}${s.group ? ' · ' + esc(GROUPS[s.group].name) : ''}</div></div>
         <div class="row nowrap"><button class="sm ${pool.length < 2 ? 'off' : ''}" data-action="swap" data-tpl="${t.id}" data-slot="${i}" title="${pool.length < 2 ? 'No other exercise for this pattern' : 'Swap for this block'}">⇄</button><button class="sm ${pool.length < 2 ? 'off' : ''}" data-action="ban" data-tpl="${t.id}" data-slot="${i}" title="Never again">✕</button></div></div>`; }).join('')}
   </div>`).join('')}
   <h2>Exercise library</h2><p class="muted small">Like = picked first. Ok = in rotation. Never = out. Unknown = parked until you try it. Tap a photo to see the machine and the movement.</p>
@@ -435,8 +458,15 @@ document.addEventListener('click', e => {
       if (!kg) return; S.weights = S.weights.filter(w => w.date !== date); S.weights.push({ date, kg }); S.weights.sort((x, y) => x.date < y.date ? -1 : 1); save(); render(); break; }
     case 'del-weight': S.weights = S.weights.filter(w => w.date !== d.date); save(); render(); break;
     case 'done': { const en = S.active.entries[+d.entry], st = en.sets[+d.set]; st.done = !st.done;
-      if (st.done) { const lastSet = en.sets.every(s => s.done); if (lastSet) S.active.cur = Math.min(S.active.entries.length - 1, +d.entry + 1);
-        const label = nextUpLabel(+d.entry); if (label) startTimer(en.rest, label); else stopTimer(); } save(); render(); break; }
+      if (st.done) {
+        const nx = en.group ? nextInGroup(+d.entry) : null;
+        if (nx != null && S.active.entries[nx].sets.some(x => !x.done)) { S.active.cur = nx; stopTimer(); toast(nextUpLabel(+d.entry)); } // circuit: straight on, no timer
+        else {
+          const lastSet = en.sets.every(s => s.done); if (lastSet) S.active.cur = Math.min(S.active.entries.length - 1, +d.entry + 1);
+          if (en.group) { const first = groupMates(+d.entry)[0]; if (S.active.entries[first].sets.some(x => !x.done)) S.active.cur = first; }
+          const label = nextUpLabel(+d.entry); if (label) startTimer(en.group ? en.groupRest : en.rest, label); else stopTimer();
+        }
+      } save(); render(); break; }
     case 'add-set': { const en = S.active.entries[+d.entry]; const l = en.sets[en.sets.length - 1]; en.sets.push({ w: l?.w ?? null, r: l?.r ?? null, done: false }); save(); render(); break; }
     case 'skip-ex': { const en = S.active.entries[+d.entry]; const all = en.sets.every(s => s.done); en.sets.forEach(s => s.done = !all); if (!all) S.active.cur = Math.min(S.active.entries.length - 1, +d.entry + 1); save(); render(); break; }
     case 'cues': b.closest('.ex').classList.toggle('open'); break;

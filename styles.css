@@ -134,3 +134,5 @@ body.reordering { user-select: none; -webkit-user-select: none; }
 .lib .thumb.none { display: inline-block; cursor: default; }
 .card > table { width: 100%; border-collapse: collapse; }
 .card > table td { padding: 4px 4px 0; vertical-align: top; }
+.circuit-hdr{margin:14px 0 6px;padding:8px 12px;border-left:3px solid var(--accent,#38bdf8);line-height:1.35}
+.card.ex.grouped{margin-left:10px}

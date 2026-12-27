@@ -126,8 +126,8 @@ export const TEMPLATES = [
   {
     id: 'A', name: 'A: Legs + core', tagline: 'Squat, leg press, lunges to get the heart going, then planks.',
     slots: [
-      { pattern: 'squat',    sets: 3, reps: [12, 15], rest: 60, offset: 0, phased: true },
-      { pattern: 'legpress', sets: 3, reps: [12, 15], rest: 60, offset: 0, phased: true },
+      { pattern: 'squat',    sets: 4, reps: [12, 15], rest: 60, offset: 0, phased: true },
+      { pattern: 'legpress', sets: 4, reps: [12, 15], rest: 60, offset: 0, phased: true },
       { pattern: 'lunge',    sets: 2, reps: [12, 12], rest: 45, offset: 0 },
       { pattern: 'core',     sets: 2, reps: [30, 60], rest: 45, offset: 0 },
       { pattern: 'core',     sets: 2, reps: [30, 45], rest: 45, offset: 1 },
@@ -137,8 +137,8 @@ export const TEMPLATES = [
   {
     id: 'B', name: 'B: Push + arms', tagline: 'Bench, shoulders, then the arm circuit.',
     slots: [
-      { pattern: 'push',     sets: 3, reps: [12, 15], rest: 60, offset: 0, phased: true },
-      { pattern: 'shoulder', sets: 3, reps: [12, 15], rest: 60, offset: 0, phased: true },
+      { pattern: 'push',     sets: 4, reps: [12, 15], rest: 60, offset: 0, phased: true },
+      { pattern: 'shoulder', sets: 4, reps: [12, 15], rest: 60, offset: 0, phased: true },
       { pattern: 'push',     sets: 2, reps: [12, 15], rest: 60, offset: 1, phased: true },
       { pattern: 'lateral',  sets: 3, reps: [12, 15], rest: 45, offset: 0 },
       ...ARMS,
@@ -148,9 +148,9 @@ export const TEMPLATES = [
   {
     id: 'C', name: 'C: Pull + arms', tagline: 'Back day: pulldown and rows, core, then the arm circuit.',
     slots: [
-      { pattern: 'vpull',    sets: 3, reps: [12, 15], rest: 60, offset: 0, phased: true },
-      { pattern: 'hpull',    sets: 3, reps: [12, 15], rest: 60, offset: 0, phased: true },
-      { pattern: 'hpull',    sets: 3, reps: [12, 15], rest: 60, offset: 1, phased: true },
+      { pattern: 'vpull',    sets: 4, reps: [12, 15], rest: 60, offset: 0, phased: true },
+      { pattern: 'hpull',    sets: 4, reps: [12, 15], rest: 60, offset: 0, phased: true },
+      { pattern: 'hpull',    sets: 4, reps: [12, 15], rest: 60, offset: 1, phased: true },
       { pattern: 'vpull',    sets: 2, reps: [12, 15], rest: 60, offset: 1, phased: true },
       { pattern: 'core',     sets: 2, reps: [30, 60], rest: 45, offset: 0 },
       ...ARMS,
@@ -162,9 +162,9 @@ export const TEMPLATES = [
   {
     id: 'F', name: 'F: Full body', tagline: 'Everything once. For a week with only one gym day.',
     slots: [
-      { pattern: 'squat',    sets: 3, reps: [12, 15], rest: 60, offset: 0, phased: true },
-      { pattern: 'hpull',    sets: 3, reps: [12, 15], rest: 60, offset: 0, phased: true },
-      { pattern: 'push',     sets: 3, reps: [12, 15], rest: 60, offset: 0, phased: true },
+      { pattern: 'squat',    sets: 4, reps: [12, 15], rest: 60, offset: 0, phased: true },
+      { pattern: 'hpull',    sets: 4, reps: [12, 15], rest: 60, offset: 0, phased: true },
+      { pattern: 'push',     sets: 4, reps: [12, 15], rest: 60, offset: 0, phased: true },
       { pattern: 'vpull',    sets: 2, reps: [12, 15], rest: 60, offset: 0, phased: true },
       { pattern: 'shoulder', sets: 2, reps: [12, 15], rest: 60, offset: 0, phased: true },
       { pattern: 'core',     sets: 2, reps: [30, 60], rest: 45, offset: 0 },
@@ -174,10 +174,10 @@ export const TEMPLATES = [
   {
     id: 'U', name: 'U: Upper body', tagline: 'Back, chest, shoulders and the arm circuit. Legs get the day off.',
     slots: [
-      { pattern: 'vpull',    sets: 3, reps: [12, 15], rest: 60, offset: 0, phased: true },
-      { pattern: 'push',     sets: 3, reps: [12, 15], rest: 60, offset: 0, phased: true },
-      { pattern: 'hpull',    sets: 3, reps: [12, 15], rest: 60, offset: 0, phased: true },
-      { pattern: 'shoulder', sets: 3, reps: [12, 15], rest: 60, offset: 0, phased: true },
+      { pattern: 'vpull',    sets: 4, reps: [12, 15], rest: 60, offset: 0, phased: true },
+      { pattern: 'push',     sets: 4, reps: [12, 15], rest: 60, offset: 0, phased: true },
+      { pattern: 'hpull',    sets: 4, reps: [12, 15], rest: 60, offset: 0, phased: true },
+      { pattern: 'shoulder', sets: 4, reps: [12, 15], rest: 60, offset: 0, phased: true },
       { pattern: 'lateral',  sets: 2, reps: [12, 15], rest: 45, offset: 0 },
       ...ARMS,
       { pattern: 'cardio',   sets: 1, reps: [15, 15], rest: 0,  offset: 0, phasedCardio: true },

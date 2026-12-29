@@ -29,7 +29,7 @@ function fmtDate(iso) { return new Date(iso + 'T12:00:00').toLocaleDateString(un
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 const exById = id => EXERCISES.find(e => e.id === id);
-const pics = ex => ex.nophoto ? '' : `<div class="pics">${[0, 1].map(n => `<img src="img/${ex.id}-${n}.jpg" alt="${esc(ex.name)}, ${n ? 'end' : 'start'} position" loading="lazy" data-action="zoom" data-id="${ex.id}">`).join('')}</div>`;
+const pics = ex => ex.nophoto ? '' : `<div class="pics"><img src="img/${ex.id}.svg" alt="${esc(ex.name)}: how to do it" loading="lazy" data-action="zoom" data-id="${ex.id}"></div>`;
 const statusOf = ex => S.exerciseStatus[ex.id] || ex.status;
 // An update can remove exercises from the pool: a session that was in progress keeps only the ones left.
 if (S.active) { S.active.entries = S.active.entries.filter(e => exById(e.exerciseId)); if (!S.active.entries.length) S.active = null; else S.active.cur = Math.min(S.active.cur || 0, S.active.entries.length - 1); save(); }
@@ -339,7 +339,7 @@ function session() {
       <div class="row between nowrap"><span class="grip" data-grip="${ei}" title="Hold and drag to reorder">☰</span><div class="grow"><h3>${esc(ex.name)}</h3><p class="muted small">${esc(PATTERNS[en.pattern].name)} · ${en.sets.length} × ${en.reps[0]}${en.reps[1] !== en.reps[0] ? '–' + en.reps[1] : ''} ${repLabel}${restLine}</p></div>
         <div class="row nowrap"><button class="sm ${alone ? 'off' : ''}" data-action="swap-live" data-entry="${ei}" title="${alone ? 'No other exercise for this pattern' : 'Swap for another exercise today'}">⇄</button><button class="sm" data-action="ban-live" data-entry="${ei}" title="Never again: drop it and replace it">✕</button><button class="sm" data-action="cues" data-entry="${ei}">?</button></div></div>
       <p class="prev">${esc(en.note)}</p>
-      <div class="cues">${pics(ex)}<p>${esc(ex.cues)}<br><em>${esc(ex.equipment)}</em></p><p class="small">☰ hold and drag to change the order (machine taken?) · ⇄ swap for today · ✕ never show this exercise again · tap a photo to enlarge</p></div>
+      <div class="cues">${pics(ex)}<p>${esc(ex.cues)}<br><em>${esc(ex.equipment)}</em></p><p class="small">☰ hold and drag to change the order (machine taken?) · ⇄ swap for today · ✕ never show this exercise again · tap the drawing to enlarge</p></div>
       ${planLine(en, ex, repLabel)}
       <div class="sets"><span class="hdr">set</span><span class="hdr">${hasW ? 'kg done' : ''}</span><span class="hdr">${repLabel} done</span><span class="hdr">✓</span>
       ${en.sets.map((s, si) => `<span class="n">${si + 1}</span>
@@ -415,10 +415,10 @@ function program() {
       return `<div class="row between nowrap" style="padding:6px 0;border-bottom:1px solid #334155"><div><div>${ex ? esc(ex.name) : '<span class="muted">no exercise available</span>'}</div><div class="muted small">${esc(PATTERNS[s.pattern].name)} · ${s.sets}×${s.reps[0]}${s.reps[1] !== s.reps[0] ? '–' + s.reps[1] : ''}${s.group ? ' · ' + esc(GROUPS[s.group].name) : ''}</div></div>
         <div class="row nowrap"><button class="sm ${pool.length < 2 ? 'off' : ''}" data-action="swap" data-tpl="${t.id}" data-slot="${i}" title="${pool.length < 2 ? 'No other exercise for this pattern' : 'Swap for this block'}">⇄</button><button class="sm ${pool.length < 2 ? 'off' : ''}" data-action="ban" data-tpl="${t.id}" data-slot="${i}" title="Never again">✕</button></div></div>`; }).join('')}
   </div>`).join('')}
-  <h2>Exercise library</h2><p class="muted small">Like = picked first. Ok = in rotation. Never = out. Unknown = parked until you try it. Tap a photo to see the machine and the movement.</p>
+  <h2>Exercise library</h2><p class="muted small">Like = picked first. Ok = in rotation. Never = out. Unknown = parked until you try it. Tap a drawing to see the movement and the cues.</p>
   <div class="card lib">${Object.keys(PATTERNS).map(p => `<h3 style="margin-top:10px">${esc(PATTERNS[p].name)} <span class="muted small">${esc(PATTERNS[p].muscles)}</span></h3>
     ${EXERCISES.filter(e => e.pattern === p).map(e => { const st = statusOf(e);
-      return `<div class="item">${e.nophoto ? '<span class="thumb none"></span>' : `<img class="thumb" src="img/${e.id}-0.jpg" alt="" loading="lazy" data-action="zoom" data-id="${e.id}">`}<span class="name">${esc(e.name)} ${e.status === 'unknown' ? '<span class="pill new">new to you</span>' : ''}</span>
+      return `<div class="item">${e.nophoto ? '<span class="thumb none"></span>' : `<img class="thumb" src="img/${e.id}.svg" alt="" loading="lazy" data-action="zoom" data-id="${e.id}">`}<span class="name">${esc(e.name)} ${e.status === 'unknown' ? '<span class="pill new">new to you</span>' : ''}</span>
         <select data-action="status" data-id="${e.id}">${['like', 'ok', 'never', 'unknown'].map(s => `<option value="${s}" ${s === st ? 'selected' : ''}>${s}</option>`).join('')}</select></div>`; }).join('')}`).join('')}</div>
 `;
 }
@@ -476,7 +476,7 @@ document.addEventListener('click', e => {
     case 'ban': { const t = tplById(d.tpl); const ex = pickExercise(t, +d.slot); if (!ex) break;
       if (!banExercise(ex, slotsFor(t)[+d.slot].pattern)) break; save(); render(); break; }
     case 'zoom': { const ex = exById(d.id); if (!ex || ex.nophoto) break; const lb = document.getElementById('lightbox');
-      lb.innerHTML = `<h3>${esc(ex.name)}</h3>${[0, 1].map(n => `<img src="img/${ex.id}-${n}.jpg" alt="">`).join('')}<p>${esc(ex.cues)}</p><p class="muted small">${esc(ex.equipment)} · tap anywhere to close</p>`;
+      lb.innerHTML = `<h3>${esc(ex.name)}</h3><img src="img/${ex.id}.svg" alt=""><p>${esc(ex.cues)}</p><p class="muted small">${esc(ex.equipment)} · tap anywhere to close</p>`;
       lb.classList.remove('hidden'); break; }
     case 'finish': S.active.notes = document.getElementById('notes').value; finishSession(); break;
     case 'discard': discardSession(); break;

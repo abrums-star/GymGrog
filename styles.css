@@ -94,9 +94,9 @@ svg.chart { width: 100%; height: 160px; background: var(--card2); border-radius:
 /* Exercise photos */
 .row.nowrap { flex-wrap: nowrap; }
 .pics { display: flex; gap: 6px; margin: 6px 0; }
-.pics img { width: 50%; border-radius: 8px; aspect-ratio: 3 / 2; object-fit: cover; background: var(--card2); cursor: zoom-in; }
+.pics img { width: 100%; border-radius: 8px; aspect-ratio: 8 / 5; background: var(--card2); cursor: zoom-in; }
 .cues p { margin: 6px 0; }
-.lib .thumb { width: 56px; height: 38px; object-fit: cover; border-radius: 6px; background: var(--card2); flex: none; cursor: zoom-in; }
+.lib .thumb { width: 64px; height: 40px; border-radius: 6px; background: var(--card2); flex: none; cursor: zoom-in; }
 .lightbox { position: fixed; inset: 0; z-index: 20; background: rgba(2, 6, 23, .97); overflow: auto; display: flex; flex-direction: column; gap: 10px;
   padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); }
 .lightbox.hidden { display: none; }

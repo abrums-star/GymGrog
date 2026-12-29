@@ -1,0 +1,6 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>GymGrog diagrams</title>
+<style>body{margin:0;background:#0f172a;color:#e2e8f0;font-family:-apple-system,sans-serif}.g{display:grid;grid-template-columns:repeat(3,480px);gap:8px;padding:8px}figure{margin:0}figcaption{font-size:12px;color:#94a3b8;padding:2px 4px}img{display:block;width:480px;height:300px}</style></head>
+<body><div class="g" id="g"></div>
+<script type="module">import { EXERCISES } from '../data.js'; const g = document.getElementById('g');
+for (const e of EXERCISES) { const f = document.createElement('figure'); f.innerHTML = `<img src="../img/${e.id}.svg?${Date.now()}" alt=""><figcaption>${e.id}</figcaption>`; g.appendChild(f); }</script>
+</body></html>

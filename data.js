@@ -159,14 +159,17 @@ export const TEMPLATES = [
   // Extra sessions. Not in the default rotation (A, B, C); pick them from "Other session"
   // or add them to the rotation in Settings.
   {
-    id: 'F', name: 'F: Full body', tagline: 'Everything once. For a week with only one gym day.',
+    id: 'F', name: 'F: Full body', tagline: 'Everything once, legs and arms twice. For a week with only one gym day.',
     slots: [
       { pattern: 'squat',    sets: 4, reps: [12, 15], rest: 60, offset: 0, phased: true },
       { pattern: 'hpull',    sets: 4, reps: [12, 15], rest: 60, offset: 0, phased: true },
       { pattern: 'push',     sets: 4, reps: [12, 15], rest: 60, offset: 0, phased: true },
+      { pattern: 'legpress', sets: 3, reps: [12, 15], rest: 60, offset: 0, phased: true },
       { pattern: 'vpull',    sets: 2, reps: [12, 15], rest: 60, offset: 0, phased: true },
       { pattern: 'shoulder', sets: 2, reps: [12, 15], rest: 60, offset: 0, phased: true },
+      { pattern: 'lunge',    sets: 2, reps: [12, 12], rest: 45, offset: 0 },
       { pattern: 'core',     sets: 2, reps: [30, 60], rest: 45, offset: 0 },
+      ...ARMS,
       { pattern: 'cardio',   sets: 1, reps: [15, 15], rest: 0,  offset: 1, phasedCardio: true },
     ],
   },

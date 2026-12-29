@@ -1,4 +1,4 @@
-const CACHE = 'gymgrog-v13';
+const CACHE = 'gymgrog-v14';
 const FILES = ['./', './index.html', './styles.css', './app.js', './data.js', './manifest.webmanifest', './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png'];
 const IMAGES = ['./img/barbell-bench.svg','./img/barbell-curl.svg','./img/barbell-squat.svg','./img/bike-intervals.svg','./img/bike.svg','./img/db-bench.svg','./img/db-overhead-triceps.svg','./img/db-row.svg','./img/db-shoulder-press.svg','./img/db-squat.svg','./img/incline-db-press.svg','./img/incline-walk.svg','./img/lat-pulldown-neutral.svg','./img/lat-pulldown-wide.svg','./img/lateral-raise.svg','./img/leg-press.svg','./img/plank.svg','./img/rower-intervals.svg','./img/rower.svg','./img/seated-cable-row.svg','./img/shoulder-press-machine.svg','./img/side-plank.svg','./img/triceps-pushdown.svg','./img/walking-lunge.svg'];
 self.addEventListener('install', e => {
